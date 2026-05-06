@@ -1,38 +1,55 @@
 import { useState, useEffect } from 'react'
 import SearchInput from './components/SearchInput'
-import ForecastList from './components/ForecastList' // 新しい部品をインポート
+import ForecastList from './components/ForecastList'
 
 export default function App() {
   const [forecast, setForecast] = useState(null)
-  const [city, setCity] = useState('Aso') // 山のキャンプ場が分かりやすいように初期値を阿蘇に変更
+  const [campName, setCampName] = useState('阿蘇山（初期表示）')
   const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(false)
 
-  const fetchForecast = () => {
-    setError(null) // 検索のたびにエラーをリセット
+  const handleSearch = (name, lat, lng) => {
+    setError(null)
+    setLoading(true)
+    setCampName(name)
     
-    // ▼ ここを /weather から /forecast に変更！
-    fetch(`http://localhost:8000/forecast?city=${city}`)
+    fetch(`https://ayato-camp-kit-weather.vercel.app//forecast?lat=${lat}&lon=${lng}&camp_name=${encodeURIComponent(name)}`)
       .then(res => {
-        if (!res.ok) throw new Error("場所が見つかりませんでした")
+        if (!res.ok) throw new Error("予報データの取得に失敗しました")
         return res.json()
       })
-      .then(data => setForecast(data))
-      .catch(err => setError(err.message))
+      .then(data => {
+        setForecast(data.list)
+        setLoading(false)
+      })
+      .catch(err => {
+        setError(err.message)
+        setLoading(false)
+      })
   }
 
-  useEffect(() => { fetchForecast() }, [])
+  useEffect(() => {
+    // 初回起動時は阿蘇山の座標を表示
+    handleSearch('阿蘇山', 32.8841, 131.0829)
+  }, [])
 
   return (
-    <div style={{ padding: '20px', fontFamily: 'sans-serif', maxWidth: '800px', margin: '0 auto' }}>
+    <div style={{ padding: '20px', fontFamily: 'sans-serif', maxWidth: '800px', margin: '0 auto', textAlign: 'center' }}>
       <h1 style={{ color: '#2c3e50' }}>CampKit Weather</h1>
+
+      <SearchInput onSearch={handleSearch} />
       
-      <SearchInput city={city} setCity={setCity} onSearch={fetchForecast} />
+      {loading && <p style={{ marginTop: '20px', color: '#3498db' }}>データを取得中...</p>}
+
+      {!loading && forecast && !error && (
+        <h2 style={{ marginTop: '30px', fontSize: '1.2rem', color: '#34495e', borderBottom: '2px solid #3498db', paddingBottom: '5px', display: 'inline-block' }}>
+          📍 {campName} の天気
+        </h2>
+      )}
+
+      {error && <p style={{ color: 'red', fontWeight: 'bold', marginTop: '20px' }}>{error}</p>}
       
-      {/* エラーがあれば赤い文字で表示 */}
-      {error && <p style={{ color: 'red', fontWeight: 'bold' }}>{error}</p>}
-      
-      {/* エラーがなく、データがあればリストを表示 */}
-      {!error && <ForecastList forecast={forecast} />}
+      {!loading && !error && forecast && <ForecastList forecast={forecast} />}
     </div>
   )
 }
