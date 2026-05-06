@@ -13,7 +13,7 @@ export default function App() {
     setLoading(true)
     setCampName(name)
     
-    fetch(`https://ayato-camp-kit-weather.vercel.app//forecast?lat=${lat}&lon=${lng}&camp_name=${encodeURIComponent(name)}`)
+    fetch(`https://ayato-campkit-weather.onrender.com/forecast?lat=${lat}&lon=${lng}&camp_name=${encodeURIComponent(name)}`)
       .then(res => {
         if (!res.ok) throw new Error("予報データの取得に失敗しました")
         return res.json()
